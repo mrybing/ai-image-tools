@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nano Banana 视觉思考实验室 — 思考 · 草图 · 成图全流程透视</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #121722;
+      --panel-2: #181f2e;
+      --border: #263044;
+      --text: #e6edf7;
+      --muted: #8b98b1;
+      --accent: #facc15;
+      --accent-dim: rgba(250, 204, 21, 0.14);
+      --blue: #60a5fa;
+      --purple: #c084fc;
+      --green: #34d399;
+      --red: #f87171;
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(18, 23, 34, 0.9);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.2px;
+    }
+    .brand .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      font-weight: 600;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.active {
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      animation: pulse 1.2s infinite;
+    }
+    .dot.done { background: var(--green); }
+    .dot.error { background: var(--red); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      min-height: 0;
+    }
+
+    @media (max-width: 1024px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    /* 左侧控制栏 */
+    aside {
+      border-right: 1px solid var(--border);
+      background: var(--panel);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    input[type="text"], input[type="password"], select, textarea {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    textarea {
+      resize: vertical;
+      min-height: 96px;
+      font-family: inherit;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .hint-box {
+      font-size: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(96, 165, 250, 0.1);
+      border: 1px solid rgba(96, 165, 250, 0.28);
+      color: #bfdbfe;
+    }
+    .hint-box.warn {
+      background: rgba(250, 204, 21, 0.1);
+      border-color: rgba(250, 204, 21, 0.3);
+      color: #fef08a;
+    }
+
+    .upload-area {
+      border: 1px dashed var(--border);
+      background: var(--panel-2);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .upload-area:hover { border-color: var(--accent); color: var(--text); }
+
+    .ref-thumbs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .ref-thumb {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .ref-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .ref-thumb button {
+      position: absolute;
+      top: 2px; right: 2px;
+      width: 18px; height: 18px;
+      border: none; border-radius: 50%;
+      background: rgba(0,0,0,0.75);
+      color: #fff;
+      font-size: 11px;
+      cursor: pointer;
+      line-height: 18px;
+      padding: 0;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .btn {
+      flex: 1;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.99); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      color: #111827;
+    }
+    .btn-danger {
+      background: rgba(248, 113, 113, 0.16);
+      color: var(--red);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      flex: 0 0 auto;
+    }
+    .btn-ghost {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { border-color: var(--accent); }
+
+    /* 右侧三栏结果区 */
+    main {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr 1.2fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1280px) {
+      .pipeline-grid { grid-template-columns: 1fr; }
+    }
+
+    .stage-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      min-height: 420px;
+      max-height: calc(100vh - 200px);
+      overflow: hidden;
+    }
+
+    .stage-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .stage-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .tag {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-weight: 600;
+    }
+    .tag-purple { background: rgba(192, 132, 252, 0.14); color: var(--purple); border: 1px solid rgba(192, 132, 252, 0.3); }
+    .tag-blue { background: rgba(96, 165, 250, 0.14); color: var(--blue); border: 1px solid rgba(96, 165, 250, 0.3); }
+    .tag-green { background: rgba(52, 211, 153, 0.14); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.3); }
+
+    .stage-body {
+      padding: 16px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 30px 16px;
+    }
+
+    .thought-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 13px;
+      line-height: 1.7;
+      color: #dbe4f3;
+      background: rgba(192, 132, 252, 0.06);
+      border-left: 3px solid var(--purple);
+      padding: 12px 14px;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .final-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 13px;
+      color: #d1fae5;
+      background: rgba(52, 211, 153, 0.06);
+      border-left: 3px solid var(--green);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .img-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .img-wrap {
+      position: relative;
+      background-image:
+        linear-gradient(45deg, #1b2230 25%, transparent 25%),
+        linear-gradient(-45deg, #1b2230 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1b2230 75%),
+        linear-gradient(-45deg, transparent 75%, #1b2230 75%);
+      background-size: 18px 18px;
+      background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+      background-color: #131822;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: zoom-in;
+    }
+    .img-wrap img {
+      max-width: 100%;
+      max-height: 460px;
+      display: block;
+      object-fit: contain;
+    }
+    .img-meta {
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .metrics-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      font-size: 12px;
+      color: var(--muted);
+      align-items: center;
+      justify-content: space-between;
+    }
+    .metrics-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+    .metrics-items span strong {
+      color: var(--text);
+      font-family: var(--mono);
+    }
+
+    details.debug-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 16px;
+      font-size: 12px;
+    }
+    details.debug-box summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    details.debug-box pre {
+      margin-top: 10px;
+      max-height: 300px;
+      overflow: auto;
+      background: #080b10;
+      padding: 12px;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #a5b4fc;
+    }
+
+    /* 放大灯箱 */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 95vw;
+      max-height: 92vh;
+      border-radius: 8px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>🍌 Nano Banana 视觉思考透视台</span>
+      <span class="badge">纯前端 · 直连 Gemini API</span>
+    </div>
+    <div class="status-pill">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">就绪，等待输入提示词</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- 左侧参数配置 -->
+    <aside>
+      <div class="field">
+        <label>
+          <span>Gemini API Key</span>
+          <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--accent);text-decoration:none;">获取 Key ↗</a>
+        </label>
+        <input type="password" id="apiKey" placeholder="AIzaSy..." autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label><span>API Base URL（默认官方，可改中转/代理）</span></label>
+        <input type="text" id="baseUrl" value="https://generativelanguage.googleapis.com" />
+      </div>
+
+      <div class="field">
+        <label><span>选择模型</span></label>
+        <select id="modelSelect">
+          <option value="gemini-nano-banana-2.1">Nano Banana 2.1 (gemini-nano-banana-2.1) — 推荐：含思考+草图</option>
+          <option value="gemini-3-pro-image">Nano Banana Pro (gemini-3-pro-image) — 高精思考+草图</option>
+          <option value="gemini-3.1-flash-image">Nano Banana 2 (gemini-3.1-flash-image) — 需HIGH出草图</option>
+          <option value="gemini-nano-banana-3">Nano Banana 3 (gemini-nano-banana-3) — 仅文字思考摘要</option>
+          <option value="custom">自定义模型 ID...</option>
+        </select>
+      </div>
+
+      <div class="field" id="customModelWrap" style="display:none;">
+        <label><span>自定义模型 ID</span></label>
+        <input type="text" id="customModelId" placeholder="例如 gemini-3-pro-image-preview" />
+      </div>
+
+      <div class="hint-box" id="modelHint">
+        当前模型支持在 <b>思考过程</b> 中返回文字推理，并在 <b>过程草图</b> 中返回中间构图测试图。
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label><span>思考强度 (thinkingLevel)</span></label>
+          <select id="thinkingLevel">
+            <option value="HIGH" selected>HIGH（最易产出草图）</option>
+            <option value="MEDIUM">MEDIUM（均衡）</option>
+            <option value="MINIMAL">MINIMAL（极速/无草图）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label><span>输出分辨率</span></label>
+          <select id="imageSize">
+            <option value="1K" selected>1K</option>
+            <option value="2K">2K</option>
+            <option value="4K">4K</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label><span>画面比例 (aspectRatio)</span></label>
+          <select id="aspectRatio">
+            <option value="1:1">1:1 (正方形)</option>
+            <option value="16:9" selected>16:9 (宽屏)</option>
+            <option value="9:16">9:16 (竖屏)</option>
+            <option value="4:3">4:3</option>
+            <option value="3:4">3:4</option>
+            <option value="3:2">3:2</option>
+            <option value="2:3">2:3</option>
+            <option value="21:9">21:9 (超宽)</option>
+            <option value="4:1">4:1 (全景横条)</option>
+            <option value="1:4">1:4 (全景竖条)</option>
+          </select>
+        </div>
+
+        <div class="field" id="bgField" style="display:none;">
+          <label><span>背景模式 (NB3)</span></label>
+          <select id="bgMode">
+            <option value="">默认不透明</option>
+            <option value="TRANSPARENT">透明底 (RGBA PNG)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="switch-row">
+        <span>SSE 流式实时输出（边想边看）</span>
+        <input type="checkbox" id="useStream" checked />
+      </div>
+
+      <div class="switch-row">
+        <span>启用 Google 搜索增强 (Grounding)</span>
+        <input type="checkbox" id="useSearch" />
+      </div>
+
+      <div class="field">
+        <label>
+          <span>参考图 / 垫图（可选，支持多图）</span>
+          <span id="clearHistoryHint" style="display:none;color:var(--green);">已挂载多轮上下文</span>
+        </label>
+        <div class="upload-area" id="uploadArea">
+          点击或拖拽图片到此处上传（用于图生图 / 局部编辑）
+          <input type="file" id="fileInput" accept="image/*" multiple hidden />
+        </div>
+        <div class="ref-thumbs" id="refThumbs"></div>
+      </div>
+
+      <div class="field">
+        <label>
+          <span>提示词 (Prompt)</span>
+          <button type="button" class="btn-ghost" id="fillDemoBtn" style="padding:2px 7px;font-size:11px;">填入复杂构图示例</button>
+        </label>
+        <textarea id="promptInput" placeholder="输入详细的画面描述（越复杂的空间关系、文字排版或逻辑推理，越能激发丰富的思考与过程草图）..."></textarea>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-primary" id="generateBtn">开始生成并透视思考</button>
+        <button class="btn btn-danger" id="abortBtn" style="display:none;">中止</button>
+      </div>
+      <button class="btn-ghost" id="resetTurnBtn" style="display:none;width:100%;">清除多轮对话上下文（开启新创作）</button>
+    </aside>
+
+    <!-- 右侧三类输出展示 -->
+    <main>
+      <div class="pipeline-grid">
+        <!-- 第一类：思考过程 -->
+        <section class="stage-card">
+          <div class="stage-header">
+            <div class="stage-title">
+              <span>🧠 1. 思考过程</span>
+              <span class="tag tag-purple">thought: true (Text)</span>
+            </div>
+            <span id="thoughtCountBadge" style="font-size:12px;color:var(--muted);">等待中</span>
+          </div>
+          <div class="stage-body" id="thoughtPanel">
+            <div class="empty-state">
+              这里将实时显示模型对提示词的拆解、构图逻辑、光影与文字排版规划。<br><br>
+              （注：如果使用了联网搜索，也会在此显示检索词与参考来源）
+            </div>
+          </div>
+        </section>
+
+        <!-- 第二类：过程草图 -->
+        <section class="stage-card">
+          <div class="stage-header">
+            <div class="stage-title">
+              <span>✏️ 2. 过程草图</span>
+              <span class="tag tag-blue">thought: true (Image)</span>
+            </div>
+            <span id="draftCountBadge" style="font-size:12px;color:var(--muted);">0 张</span>
+          </div>
+          <div class="stage-body" id="draftPanel">
+            <div class="empty-state">
+              这里将展示模型在正式渲染前生成的<b>中间测试草图</b>（最多 2 张）。<br><br>
+              提示：选择 <b>Nano Banana 2.1 / Pro</b> 或将思考强度设为 <b>HIGH</b>，并输入包含复杂排版/多物体的提示词，更容易触发过程草图。
+            </div>
+          </div>
+        </section>
+
+        <!-- 第三类：最终输出的图 -->
+        <section class="stage-card">
+          <div class="stage-header">
+            <div class="stage-title">
+              <span>🖼️ 3. 最终输出的图</span>
+              <span class="tag tag-green">Final Output</span>
+            </div>
+            <span id="finalCountBadge" style="font-size:12px;color:var(--muted);">0 张</span>
+          </div>
+          <div class="stage-body" id="finalPanel">
+            <div class="empty-state">
+              这里将展示去除思考标记后的最终高保真成图。<br><br>
+              生成后可点击大图预览、一键下载，或点击<b>“继续多轮编辑”</b>基于该图直接微调。
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 耗时与 Token 统计 -->
+      <div class="metrics-bar">
+        <div class="metrics-items">
+          <span>耗时: <strong id="mLatency">-</strong></span>
+          <span>输入 Tokens: <strong id="mPromptTokens">-</strong></span>
+          <span>思考 Tokens: <strong id="mThoughtTokens">-</strong></span>
+          <span>输出 Tokens: <strong id="mCandidateTokens">-</strong></span>
+        </div>
+        <span style="font-size:11px;">注：官方 API 文档指出，过程中间草图不计入图像输出计费</span>
+      </div>
+
+      <!-- 原始响应结构透视器 -->
+      <details class="debug-box">
+        <summary>开发者调试：查看原始 Parts 结构与 thoughtSignature</summary>
+        <pre id="rawDebug">暂无请求数据</pre>
+      </details>
+    </main>
+  </div>
+
+  <!-- 图片灯箱 -->
+  <div class="lightbox" id="lightbox">
+    <img id="lightboxImg" src="" alt="Preview" />
+  </div>
+
+  <script>
+    // ============== 状态管理 ==============
+    const state = {
+      refImages: [],          // { mimeType, data, previewUrl }
+      conversationHistory: [], // 用于多轮编辑，完整保留 thoughtSignature
+      abortController: null,
+      rawChunks: []
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    // 恢复本地保存的 Key 和 BaseURL
+    $("apiKey").value = localStorage.getItem("nb_api_key") || "";
+    $("baseUrl").value = localStorage.getItem("nb_base_url") || "https://generativelanguage.googleapis.com";
+
+    $("apiKey").addEventListener("input", (e) => localStorage.setItem("nb_api_key", e.target.value.trim()));
+    $("baseUrl").addEventListener("input", (e) => localStorage.setItem("nb_base_url", e.target.value.trim()));
+
+    // ============== 模型能力动态适配 ==============
+    function updateModelUI() {
+      const model = $("modelSelect").value;
+      $("customModelWrap").style.display = model === "custom" ? "flex" : "none";
+      $("bgField").style.display = model === "gemini-nano-banana-3" ? "flex" : "none";
+
+      const thinkingSelect = $("thinkingLevel");
+      const sizeSelect = $("imageSize");
+      const hint = $("modelHint");
+
+      // 动态更新可用 thinkingLevel（避免触发 HTTP 400）
+      if (model === "gemini-3-pro-image") {
+        thinkingSelect.innerHTML = `<option value="HIGH" selected>HIGH（Nano Banana Pro 固定高思考）</option>`;
+        sizeSelect.innerHTML = `<option value="1K">1K</option><option value="2K">2K</option><option value="4K">4K</option>`;
+        hint.className = "hint-box";
+        hint.innerHTML = "Nano Banana Pro 固定开启 <b>HIGH</b> 思考，会自动输出<b>思考文字 + 中间过程草图</b>。";
+      } else if (model === "gemini-3.1-flash-image") {
+        // 3.1-flash-image 仅支持 MINIMAL 和 HIGH，传 MEDIUM 会报错
+        thinkingSelect.innerHTML = `
+          <option value="HIGH" selected>HIGH（产出过程草图）</option>
+          <option value="MINIMAL">MINIMAL（极速/不产出草图）</option>`;
+        sizeSelect.innerHTML = `<option value="512">512px</option><option value="1K" selected>1K</option><option value="2K">2K</option><option value="4K">4K</option>`;
+        hint.className = "hint-box";
+        hint.innerHTML = "Nano Banana 2 仅支持 <b>HIGH</b> 或 <b>MINIMAL</b>，设为 HIGH 时才会返回过程草图。";
+      } else if (model === "gemini-nano-banana-3") {
+        thinkingSelect.innerHTML = `
+          <option value="HIGH" selected>HIGH（深度推理）</option>
+          <option value="MEDIUM">MEDIUM（默认）</option>
+          <option value="MINIMAL">MINIMAL（极速）</option>`;
+        sizeSelect.innerHTML = `<option value="1K" selected>1K</option><option value="2K">2K</option><option value="4K">4K</option><option value="8K">8K</option>`;
+        hint.className = "hint-box warn";
+        hint.innerHTML = "⚠️ 注意：<b>Nano Banana 3</b> 的 API 仅返回<b>文字思考摘要</b>，不会返回中间过程草图。如需查看过程草图，请切换至 2.1 或 Pro。";
+      } else {
+        // 2.1 或 custom
+        thinkingSelect.innerHTML = `
+          <option value="HIGH" selected>HIGH（推荐，最易产出草图）</option>
+          <option value="MEDIUM">MEDIUM（默认）</option>
+          <option value="MINIMAL">MINIMAL（极速）</option>`;
+        sizeSelect.innerHTML = `<option value="1K" selected>1K</option><option value="2K">2K</option><option value="4K">4K</option>`;
+        hint.className = "hint-box";
+        hint.innerHTML = "<b>Nano Banana 2.1</b> 支持 <b>思考过程 + 过程草图 + 最终成图</b> 全流程展示，性价比与速度最佳。";
+      }
+    }
+    $("modelSelect").addEventListener("change", updateModelUI);
+    updateModelUI();
+
+    // 填入复杂示例（复杂构图+精确文字更容易触发多张思考草图）
+    $("fillDemoBtn").addEventListener("click", () => {
+      $("promptInput").value =
+        "设计一张极具视觉冲击力的科学信息图海报，主题是“太阳系八大行星轨道与相对尺度对比”。顶部居中大标题为 'SOLAR SYSTEM SCALE'，使用复古航天局海报美学风格，深蓝星空背景，每颗行星旁标注准确的英文名称与中文名称，底部附带比例尺图例和三条简短天文冷知识卡片，整体排版严密且无文字重叠。";
+    });
+
+    // ============== 参考图上传与拖拽 ==============
+    const uploadArea = $("uploadArea");
+    const fileInput = $("fileInput");
+    uploadArea.addEventListener("click", () => fileInput.click());
+    uploadArea.addEventListener("dragover", (e) => { e.preventDefault(); uploadArea.style.borderColor = "var(--accent)"; });
+    uploadArea.addEventListener("dragleave", () => { uploadArea.style.borderColor = "var(--border)"; });
+    uploadArea.addEventListener("drop", (e) => {
+      e.preventDefault();
+      uploadArea.style.borderColor = "var(--border)";
+      handleFiles(e.dataTransfer.files);
+    });
+    fileInput.addEventListener("change", (e) => handleFiles(e.target.files));
+
+    function handleFiles(files) {
+      Array.from(files).forEach((file) => {
+        if (!file.type.startsWith("image/")) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = reader.result;
+          const base64 = dataUrl.split(",")[1];
+          state.refImages.push({ mimeType: file.type, data: base64, previewUrl: dataUrl });
+          renderRefThumbs();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderRefThumbs() {
+      const container = $("refThumbs");
+      container.innerHTML = "";
+      state.refImages.forEach((img, idx) => {
+        const div = document.createElement("div");
+        div.className = "ref-thumb";
+        div.innerHTML = `<img src="${img.previewUrl}" /><button title="移除">×</button>`;
+        div.querySelector("button").onclick = () => {
+          state.refImages.splice(idx, 1);
+          renderRefThumbs();
+        };
+        container.appendChild(div);
+      });
+    }
+
+    // 灯箱预览
+    function openLightbox(src) {
+      $("lightboxImg").src = src;
+      $("lightbox").classList.add("open");
+    }
+    $("lightbox").addEventListener("click", () => $("lightbox").classList.remove("open"));
+
+    // 重置多轮对话
+    $("resetTurnBtn").addEventListener("click", () => {
+      state.conversationHistory = [];
+      $("resetTurnBtn").style.display = "none";
+      $("clearHistoryHint").style.display = "none";
+      setStatus("idle", "已清除多轮上下文，可开始新创作");
+    });
+
+    function setStatus(type, text) {
+      const dot = $("statusDot");
+      dot.className = "dot" + (type === "active" ? " active" : type === "done" ? " done" : type === "error" ? " error" : "");
+      $("statusText").textContent = text;
+    }
+
+    // ============== 辅助：统一提取 Part 字段（兼容 camelCase 与 snake_case） ==============
+    function normalizePart(raw) {
+      const inline = raw.inlineData || raw.inline_data;
+      const fileData = raw.fileData || raw.file_data;
+      return {
+        thought: Boolean(raw.thought),
+        text: typeof raw.text === "string" ? raw.text : null,
+        inlineData: inline ? { mimeType: inline.mimeType || inline.mime_type || "image/png", data: inline.data } : null,
+        fileData,
+        thoughtSignature: raw.thoughtSignature || raw.thought_signature || null,
+        raw
+      };
+    }
+
+    // ============== 核心渲染状态 ==============
+    let viewData = {
+      thoughtText: "",
+      finalText: "",
+      draftImages: [], // { src, mimeType, index }
+      finalImages: [], // { src, mimeType, index }
+      groundingQueries: [],
+      groundingSources: [],
+      assembledModelParts: [] // 用于多轮对话回传
+    };
+
+    function resetOutputPanels() {
+      viewData = {
+        thoughtText: "",
+        finalText: "",
+        draftImages: [],
+        finalImages: [],
+        groundingQueries: [],
+        groundingSources: [],
+        assembledModelParts: []
+      };
+      state.rawChunks = [];
+      $("thoughtPanel").innerHTML = `<div class="empty-state">正在连接模型并等待思考流...</div>`;
+      $("draftPanel").innerHTML = `<div class="empty-state">等待中间过程草图...</div>`;
+      $("finalPanel").innerHTML = `<div class="empty-state">等待最终图像渲染完成...</div>`;
+      $("thoughtCountBadge").textContent = "等待中";
+      $("draftCountBadge").textContent = "0 张";
+      $("finalCountBadge").textContent = "0 张";
+      $("mLatency").textContent = "-";
+      $("mPromptTokens").textContent = "-";
+      $("mThoughtTokens").textContent = "-";
+      $("mCandidateTokens").textContent = "-";
+      $("rawDebug").textContent = "请求进行中...";
+    }
+
+    function renderThoughtPanel() {
+      const panel = $("thoughtPanel");
+      const hasThought = viewData.thoughtText.trim().length > 0;
+      const hasFinalText = viewData.finalText.trim().length > 0;
+      const hasSearch = viewData.groundingQueries.length > 0 || viewData.groundingSources.length > 0;
+
+      if (!hasThought && !hasFinalText && !hasSearch) return;
+
+      panel.innerHTML = "";
+      if (hasThought) {
+        const el = document.createElement("div");
+        el.className = "thought-text";
+        el.textContent = viewData.thoughtText;
+        panel.appendChild(el);
+        $("thoughtCountBadge").textContent = `${viewData.thoughtText.length} 字符`;
+      } else {
+        const note = document.createElement("div");
+        note.style.cssText = "font-size:12px;color:var(--muted);";
+        note.textContent = "（本轮未返回文字思考摘要）";
+        panel.appendChild(note);
+      }
+
+      if (hasSearch) {
+        const sBox = document.createElement("div");
+        sBox.style.cssText = "font-size:12px;background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.25);padding:10px;border-radius:8px;";
+        let html = `<b>🔍 Google 搜索增强记录：</b><br>`;
+        if (viewData.groundingQueries.length) {
+          html += `<div style="margin-top:4px;color:#bfdbfe;">检索词：${viewData.groundingQueries.map(q => `<code>${escapeHtml(q)}</code>`).join(" · ")}</div>`;
+        }
+        if (viewData.groundingSources.length) {
+          html += `<ul style="margin:6px 0 0 16px;padding:0;">` +
+            viewData.groundingSources.map(s => `<li><a href="${escapeHtml(s.uri)}" target="_blank" style="color:var(--blue);">${escapeHtml(s.title || s.uri)}</a></li>`).join("") +
+            `</ul>`;
+        }
+        sBox.innerHTML = html;
+        panel.appendChild(sBox);
+      }
+
+      if (hasFinalText) {
+        const label = document.createElement("div");
+        label.style.cssText = "font-size:11px;color:var(--green);font-weight:700;margin-top:4px;";
+        label.textContent = "模型附加说明文本 (Non-thought Text)：";
+        const fEl = document.createElement("div");
+        fEl.className = "final-text";
+        fEl.textContent = viewData.finalText;
+        panel.appendChild(label);
+        panel.appendChild(fEl);
+      }
+      panel.scrollTop = panel.scrollHeight;
+    }
+
+    function createImageCard(item, labelPrefix, isFinal) {
+      const card = document.createElement("div");
+      card.className = "img-card";
+      const wrap = document.createElement("div");
+      wrap.className = "img-wrap";
+      const img = document.createElement("img");
+      img.src = item.src;
+      wrap.onclick = () => openLightbox(item.src);
+      wrap.appendChild(img);
+
+      const meta = document.createElement("div");
+      meta.className = "img-meta";
+      const dimSpan = document.createElement("span");
+      dimSpan.textContent = `${labelPrefix} #${item.index} · ${item.mimeType}`;
+      img.onload = () => {
+        dimSpan.textContent = `${labelPrefix} #${item.index} · ${img.naturalWidth}×${img.naturalHeight} · ${item.mimeType}`;
+      };
+
+      const actions = document.createElement("div");
+      actions.style.cssText = "display:flex;gap:6px;";
+
+      const dlBtn = document.createElement("button");
+      dlBtn.className = "btn-ghost";
+      dlBtn.textContent = "下载";
+      dlBtn.onclick = () => {
+        const a = document.createElement("a");
+        a.href = item.src;
+        const ext = item.mimeType.includes("jpeg") ? "jpg" : "png";
+        a.download = `nanobanana-${isFinal ? "final" : "draft"}-${item.index}.${ext}`;
+        a.click();
+      };
+      actions.appendChild(dlBtn);
+
+      if (isFinal) {
+        const editBtn = document.createElement("button");
+        editBtn.className = "btn-ghost";
+        editBtn.style.borderColor = "rgba(52,211,153,0.45)";
+        editBtn.style.color = "var(--green)";
+        editBtn.textContent = "继续多轮编辑";
+        editBtn.onclick = () => {
+          $("promptInput").focus();
+          $("promptInput").placeholder = "输入针对当前结果的修改指令（例如：把标题字体改成金色、把背景换成黄昏）...";
+          setStatus("done", "已准备好基于当前成图继续对话编辑，请输入新指令");
+        };
+        actions.appendChild(editBtn);
+      }
+
+      meta.appendChild(dimSpan);
+      meta.appendChild(actions);
+      card.appendChild(wrap);
+      card.appendChild(meta);
+      return card;
+    }
+
+    function appendImageToPanel(panelId, countBadgeId, item, labelPrefix, isFinal) {
+      const panel = $(panelId);
+      if (panel.querySelector(".empty-state")) panel.innerHTML = "";
+      panel.appendChild(createImageCard(item, labelPrefix, isFinal));
+      $(countBadgeId).textContent = `${isFinal ? viewData.finalImages.length : viewData.draftImages.length} 张`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[m]));
+    }
+
+    // ============== 处理单个 GenerateContentResponse 块 ==============
+    function processResponseChunk(chunk) {
+      // 保存精简版 raw debug（把超长 base64 截断以免卡死页面）
+      const cloned = JSON.parse(JSON.stringify(chunk, (k, v) => {
+        if (k === "data" && typeof v === "string" && v.length > 120) {
+          return v.slice(0, 48) + `... [base64 length: ${v.length}]`;
+        }
+        return v;
+      }));
+      state.rawChunks.push(cloned);
+
+      if (chunk.usageMetadata) {
+        const u = chunk.usageMetadata;
+        if (u.promptTokenCount != null) $("mPromptTokens").textContent = u.promptTokenCount;
+        if (u.thoughtsTokenCount != null) $("mThoughtTokens").textContent = u.thoughtsTokenCount;
+        if (u.candidatesTokenCount != null) $("mCandidateTokens").textContent = u.candidatesTokenCount;
+      }
+
+      const candidate = chunk.candidates?.[0];
+      if (!candidate) return;
+
+      // 搜索增强元数据
+      const gm = candidate.groundingMetadata;
+      if (gm) {
+        if (Array.isArray(gm.webSearchQueries)) {
+          gm.webSearchQueries.forEach(q => {
+            if (!viewData.groundingQueries.includes(q)) viewData.groundingQueries.push(q);
+          });
+        }
+        if (Array.isArray(gm.groundingChunks)) {
+          gm.groundingChunks.forEach(c => {
+            if (c.web?.uri && !viewData.groundingSources.some(s => s.uri === c.web.uri)) {
+              viewData.groundingSources.push({ uri: c.web.uri, title: c.web.title });
+            }
+          });
+        }
+        renderThoughtPanel();
+      }
+
+      const parts = candidate.content?.parts || [];
+      for (const rawPart of parts) {
+        // 保存原始 part 以便多轮编辑时完整回传 thoughtSignature
+        viewData.assembledModelParts.push(rawPart);
+
+        const p = normalizePart(rawPart);
+
+        if (p.thought) {
+          // 1. 思考过程文本
+          if (p.text !== null) {
+            viewData.thoughtText += p.text;
+            renderThoughtPanel();
+          }
+          // 2. 过程草图
+          if (p.inlineData?.data) {
+            const src = `data:${p.inlineData.mimeType};base64,${p.inlineData.data}`;
+            const item = { src, mimeType: p.inlineData.mimeType, index: viewData.draftImages.length + 1 };
+            viewData.draftImages.push(item);
+            appendImageToPanel("draftPanel", "draftCountBadge", item, "草图", false);
+          }
+        } else {
+          // 3. 最终输出文本 / 最终成图
+          if (p.text !== null) {
+            viewData.finalText += p.text;
+            renderThoughtPanel();
+          }
+          if (p.inlineData?.data) {
+            const src = `data:${p.inlineData.mimeType};base64,${p.inlineData.data}`;
+            const item = { src, mimeType: p.inlineData.mimeType, index: viewData.finalImages.length + 1 };
+            viewData.finalImages.push(item);
+            appendImageToPanel("finalPanel", "finalCountBadge", item, "成图", true);
+          }
+        }
+      }
+
+      if (candidate.finishReason && candidate.finishReason !== "STOP") {
+        setStatus("error", `生成结束，状态码: ${candidate.finishReason}`);
+      }
+    }
+
+    // ============== 发起 API 请求 ==============
+    $("generateBtn").addEventListener("click", runGeneration);
+    $("abortBtn").addEventListener("click", () => {
+      if (state.abortController) state.abortController.abort();
+    });
+
+    async function runGeneration() {
+      const apiKey = $("apiKey").value.trim();
+      const baseUrl = $("baseUrl").value.trim().replace(/\/+$/, "");
+      const modelSelectVal = $("modelSelect").value;
+      const model = modelSelectVal === "custom" ? $("customModelId").value.trim() : modelSelectVal;
+      const prompt = $("promptInput").value.trim();
+
+      if (!apiKey) return alert("请先填写 Gemini API Key");
+      if (!model) return alert("请填写有效的模型 ID");
+      if (!prompt && state.refImages.length === 0) return alert("请输入提示词或上传参考图");
+
+      resetOutputPanels();
+      state.abortController = new AbortController();
+      $("generateBtn").disabled = true;
+      $("abortBtn").style.display = "block";
+      setStatus("active", "正在请求模型思考与生图...");
+      const t0 = performance.now();
+
+      // 构建本轮 user parts
+      const userParts = [];
+      if (prompt) userParts.push({ text: prompt });
+      state.refImages.forEach((img) => {
+        userParts.push({ inlineData: { mimeType: img.mimeType, data: img.data } });
+      });
+
+      const currentTurn = { role: "user", parts: userParts };
+      const contents = [...state.conversationHistory, currentTurn];
+
+      // 构建 thinkingConfig（严格遵循各模型约束）
+      const thinkingConfig = { includeThoughts: true };
+      if (model !== "gemini-3-pro-image" && model !== "gemini-3-pro-image-preview") {
+        thinkingConfig.thinkingLevel = $("thinkingLevel").value;
+      }
+
+      const imageConfig = {
+        aspectRatio: $("aspectRatio").value,
+        imageSize: $("imageSize").value
+      };
+      if (model === "gemini-nano-banana-3" && $("bgMode").value === "TRANSPARENT") {
+        imageConfig.background = "TRANSPARENT";
+      }
+
+      const body = {
+        contents,
+        generationConfig: {
+          responseModalities: ["TEXT", "IMAGE"],
+          imageConfig,
+          thinkingConfig
+        }
+      };
+
+      if ($("useSearch").checked) {
+        body.tools = [{ googleSearch: {} }];
+      }
+
+      const useStream = $("useStream").checked;
+      const endpoint = useStream
+        ? `${baseUrl}/v1beta/models/${model}:streamGenerateContent?alt=sse`
+        : `${baseUrl}/v1beta/models/${model}:generateContent`;
+
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify(body),
+          signal: state.abortController.signal
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
+        }
+
+        if (useStream) {
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder("utf-8");
+          let sseBuffer = "";
+
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            sseBuffer += decoder.decode(value, { stream: true });
+
+            // 按双换行分割 SSE 事件（兼容 \r\n\r\n 与 \n\n）
+            const events = sseBuffer.split(/\r?\n\r?\n/);
+            sseBuffer = events.pop() || "";
+
+            for (const evt of events) {
+              const dataLines = evt
+                .split(/\r?\n/)
+                .filter((line) => line.startsWith("data:"))
+                .map((line) => line.slice(5).trimStart());
+              if (!dataLines.length) continue;
+              const jsonStr = dataLines.join("\n").trim();
+              if (!jsonStr || jsonStr === "[DONE]") continue;
+              try {
+                const parsed = JSON.parse(jsonStr);
+                processResponseChunk(parsed);
+              } catch (e) {
+                console.warn("SSE JSON 解析跳过:", e, jsonStr);
+              }
+            }
+          }
+        } else {
+          const json = await res.json();
+          processResponseChunk(json);
+        }
+
+        // 检查各栏空状态补充说明
+        if (!viewData.thoughtText.trim()) {
+          $("thoughtPanel").innerHTML = `<div class="empty-state">本轮未返回文字思考内容（可能模型不支持或未触发思考文本）。</div>`;
+        }
+        if (viewData.draftImages.length === 0) {
+          $("draftPanel").innerHTML = `<div class="empty-state">本轮未产生过程草图。<br><br>原因可能是：① 使用了 Nano Banana 3（仅返回文字思考）；② 思考强度为 MINIMAL；③ 当前提示词较简单，模型一次直出成图。</div>`;
+        }
+        if (viewData.finalImages.length === 0) {
+          $("finalPanel").innerHTML = `<div class="empty-state" style="color:var(--red);">未检测到最终图像输出，请展开下方调试面板检查 API 返回内容或安全策略拦截原因。</div>`;
+        } else {
+          // 成功生成成图后，保存多轮上下文（保留非 thought 部分与 thoughtSignature 供后续编辑）
+          const nonThoughtParts = viewData.assembledModelParts.filter((p) => !p.thought);
+          if (nonThoughtParts.length > 0) {
+            state.conversationHistory.push(currentTurn);
+            state.conversationHistory.push({ role: "model", parts: nonThoughtParts });
+            $("resetTurnBtn").style.display = "block";
+            $("clearHistoryHint").style.display = "inline";
+            // 清空本轮已发送的参考图以免重复发送
+            state.refImages = [];
+            renderRefThumbs();
+          }
+        }
+
+        const sec = ((performance.now() - t0) / 1000).toFixed(2);
+        $("mLatency").textContent = `${sec} s`;
+        $("rawDebug").textContent = JSON.stringify(state.rawChunks, null, 2);
+        setStatus("done", `生成完成（耗时 ${sec}s，草图 ${viewData.draftImages.length} 张，成图 ${viewData.finalImages.length} 张）`);
+      } catch (err) {
+        if (err.name === "AbortError") {
+          setStatus("error", "请求已被用户手动中止");
+        } else {
+          console.error(err);
+          setStatus("error", "请求失败，请查看调试区错误信息");
+          $("rawDebug").textContent = String(err.stack || err.message || err);
+          $("finalPanel").innerHTML = `<div class="empty-state" style="color:var(--red);text-align:left;word-break:break-all;"><b>请求出错：</b><br>${escapeHtml(err.message)}</div>`;
+        }
+      } finally {
+        $("generateBtn").disabled = false;
+        $("abortBtn").style.display = "none";
+        state.abortController = null;
+      }
+    }
+  </script>
+</body>
+</html>
